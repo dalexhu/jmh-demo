@@ -1,8 +1,8 @@
-# Maven 构建输出
+# Maven build output
 target/
 dependency-reduced-pom.xml
 
-# IDE 文件
+# IDE files
 .idea/
 *.iml
 *.ipr
@@ -12,7 +12,7 @@ dependency-reduced-pom.xml
 .project
 .classpath
 
-# 操作系统文件
+# Operating system files
 .DS_Store
 .DS_Store?
 ._*
@@ -21,27 +21,27 @@ dependency-reduced-pom.xml
 ehthumbs.db
 Thumbs.db
 
-# JMH 基准测试结果
+# JMH benchmark results
 *.json
 *.csv
 jmh-result*
 benchmark-results/
 
-# 日志文件
+# Log files
 *.log
 logs/
 
-# 临时文件
+# Temporary files
 *.tmp
 *.temp
 *.swp
 *.swo
 *~
 
-# Java 编译输出
+# Java compiled output
 *.class
 
-# 包文件
+# Package files
 *.jar
 *.war
 *.nar
@@ -50,7 +50,7 @@ logs/
 *.tar.gz
 *.rar
 
-# 但保留基准测试的可执行 JAR（如果需要的话）
+# But keep executable benchmark JAR (if needed)
 !benchmarks.jar
 
 # Maven Wrapper

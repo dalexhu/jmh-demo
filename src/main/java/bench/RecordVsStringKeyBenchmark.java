@@ -7,38 +7,38 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
 
-@BenchmarkMode(Mode.Throughput)      // 吞吐量：ops/second
+@BenchmarkMode(Mode.Throughput)      // Throughput: ops/second
 @OutputTimeUnit(TimeUnit.MILLISECONDS)
-@Warmup(iterations = 5, time = 1)    // 预热
+@Warmup(iterations = 5, time = 1)    // Warmup
 @Measurement(iterations = 10, time = 1)
 @Fork(value = 1, jvmArgsAppend = {"-Xms2g", "-Xmx2g"})
 @State(Scope.Benchmark)
 public class RecordVsStringKeyBenchmark {
 
-    // 组合 key 的 record（Java 16+）
+    // Composite key record (Java 16+)
     public record UserKey(int userId, int regionId, String dept) {}
 
     @Param({"10000", "100000", "1000000"})
-    public int size;                  // Map 中的条目数
+    public int size;                  // Number of entries in Map
 
-    // 查找次数（每次基准从这里循环）
+    // Number of lookups (each benchmark loops from here)
     @Param({"1000000"})
     public int lookups;
 
-    // 命中率（1.0 = 全命中，0.0 = 全未命中）
+    // Hit rate (1.0 = all hits, 0.0 = all misses)
     @Param({"1.0", "0.5", "0.0"})
     public double hitRate;
 
     private Map<UserKey, Integer> recordMap;
     private Map<String, Integer> stringMap;
 
-    // 预先生成的“命中/未命中”查找键
+    // Pre-generated "hit/miss" lookup keys
     private UserKey[] recordProbeKeys;
     private String[] stringProbeKeys;
 
-    // 用于构造字符串 key 的分隔规则（模拟常见拼接）
+    // Delimiter rule for constructing string keys (simulating common concatenation)
     private static String toStringKey(int userId, int regionId, String dept) {
-        // 注意：真实代码里需要确保分隔符不会出现在 dept 里，否则需要转义
+        // Note: In real code, ensure delimiter doesn't appear in dept, otherwise escaping is needed
         return userId + "|" + regionId + "|" + dept;
     }
 
@@ -49,13 +49,13 @@ public class RecordVsStringKeyBenchmark {
         recordMap = new HashMap<>(size * 2);
         stringMap = new HashMap<>(size * 2);
 
-        // 固定若干个 dept 值，模拟真实业务
+        // Fixed department values to simulate real business scenarios
         String[] depts = {"sales", "marketing", "finance", "ops", "rd", "hr", "support"};
 
-        // 1) 构建 Map 数据
+        // 1) Build Map data
         for (int i = 0; i < size; i++) {
-            int userId = i;                          // 唯一
-            int regionId = rnd.nextInt(1, 5000);     // 相对随机
+            int userId = i;                          // Unique
+            int regionId = rnd.nextInt(1, 5000);     // Relatively random
             String dept = depts[rnd.nextInt(depts.length)];
 
             UserKey k = new UserKey(userId, regionId, dept);
@@ -64,14 +64,14 @@ public class RecordVsStringKeyBenchmark {
             stringMap.put(s, i);
         }
 
-        // 2) 准备查找键：按照 hitRate 比例生成命中键，其余生成未命中键
+        // 2) Prepare lookup keys: generate hit keys according to hitRate ratio, rest are miss keys
         recordProbeKeys = new UserKey[lookups];
         stringProbeKeys = new String[lookups];
 
         int hits = (int) Math.round(lookups * hitRate);
         int misses = lookups - hits;
 
-        // 命中：从已有 key 中抽样
+        // Hits: sample from existing keys
         List<UserKey> existingKeys = new ArrayList<>(recordMap.keySet());
         for (int i = 0; i < hits; i++) {
             UserKey k = existingKeys.get(rnd.nextInt(existingKeys.size()));
@@ -79,16 +79,16 @@ public class RecordVsStringKeyBenchmark {
             stringProbeKeys[i] = toStringKey(k.userId(), k.regionId(), k.dept());
         }
 
-        // 未命中：构造不会与现有条目撞上的键（userId 取负数域）
+        // Misses: construct keys that won't collide with existing entries (use negative userId domain)
         for (int i = 0; i < misses; i++) {
-            int userId = -1 - i;                     // 保证不与 0..size-1 冲突
+            int userId = -1 - i;                     // Ensure no conflict with 0..size-1
             int regionId = rnd.nextInt(1, 5000);
             String dept = depts[rnd.nextInt(depts.length)];
             recordProbeKeys[hits + i] = new UserKey(userId, regionId, dept);
             stringProbeKeys[hits + i] = toStringKey(userId, regionId, dept);
         }
 
-        // 打乱探针，避免连续局部性偏差
+        // Shuffle probes to avoid sequential locality bias
         shuffleInSync(recordProbeKeys, stringProbeKeys, rnd);
     }
 
@@ -105,7 +105,7 @@ public class RecordVsStringKeyBenchmark {
         int sum = 0;
         for (int i = 0; i < recordProbeKeys.length; i++) {
             Integer v = recordMap.get(recordProbeKeys[i]);
-            // 累加避免 JIT 消除
+            // Accumulate to avoid JIT elimination
             sum += (v == null ? 0 : v);
         }
         bh.consume(sum);

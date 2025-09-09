@@ -1,69 +1,69 @@
-# JMH 基准测试项目
+# JMH Benchmark Project
 
-## 什么是 JMH？
+## What is JMH?
 
-JMH (Java Microbenchmark Harness) 是 OpenJDK 提供的 Java 微基准测试框架。它专门用于测量 Java 代码的性能，特别是在纳秒到毫秒级别的微基准测试。
+JMH (Java Microbenchmark Harness) is a Java microbenchmarking framework provided by OpenJDK. It is specifically designed to measure Java code performance, particularly for microbenchmarks at the nanosecond to millisecond level.
 
-### 为什么需要 JMH？
+### Why do we need JMH?
 
-普通的性能测试往往不够准确，因为：
-- **JVM 预热**：JIT 编译器需要时间优化代码
-- **垃圾回收**：GC 会影响测试结果
-- **死代码消除**：编译器可能优化掉未使用的代码
-- **常量折叠**：编译器可能在编译时计算常量表达式
+Regular performance testing is often inaccurate because of:
+- **JVM Warmup**: JIT compiler needs time to optimize code
+- **Garbage Collection**: GC affects test results
+- **Dead Code Elimination**: Compiler may optimize away unused code
+- **Constant Folding**: Compiler may calculate constant expressions at compile time
 
-JMH 通过以下方式解决这些问题：
-- 自动处理 JVM 预热
-- 提供多种基准测试模式
-- 防止编译器过度优化
-- 统计学上的准确性
+JMH solves these problems by:
+- Automatically handling JVM warmup
+- Providing multiple benchmark modes
+- Preventing excessive compiler optimization
+- Ensuring statistical accuracy
 
-## 核心概念
+## Core Concepts
 
-### 基准测试模式 (@BenchmarkMode)
+### Benchmark Modes (@BenchmarkMode)
 ```java
-@BenchmarkMode(Mode.Throughput)     // 吞吐量：ops/time
-@BenchmarkMode(Mode.AverageTime)    // 平均时间：time/op
-@BenchmarkMode(Mode.SampleTime)     // 采样时间：包含百分位数
-@BenchmarkMode(Mode.SingleShotTime) // 单次执行时间
+@BenchmarkMode(Mode.Throughput)     // Throughput: ops/time
+@BenchmarkMode(Mode.AverageTime)    // Average time: time/op
+@BenchmarkMode(Mode.SampleTime)     // Sample time: includes percentiles
+@BenchmarkMode(Mode.SingleShotTime) // Single execution time
 ```
 
-### 状态管理 (@State)
+### State Management (@State)
 ```java
-@State(Scope.Thread)     // 每个线程一个实例
-@State(Scope.Benchmark)  // 所有线程共享一个实例
-@State(Scope.Group)      // 线程组共享一个实例
+@State(Scope.Thread)     // One instance per thread
+@State(Scope.Benchmark)  // Shared instance across all threads
+@State(Scope.Group)      // Shared instance within thread group
 ```
 
-### 生命周期钩子
+### Lifecycle Hooks
 ```java
-@Setup(Level.Trial)      // 整个基准测试前执行一次
-@Setup(Level.Iteration)  // 每次迭代前执行
-@Setup(Level.Invocation) // 每次方法调用前执行
+@Setup(Level.Trial)      // Execute once before entire benchmark
+@Setup(Level.Iteration)  // Execute before each iteration
+@Setup(Level.Invocation) // Execute before each method call
 
-@TearDown(Level.Trial)   // 整个基准测试后执行一次
-// ... 类似的层级
+@TearDown(Level.Trial)   // Execute once after entire benchmark
+// ... similar levels
 ```
 
-## 最佳实践
+## Best Practices
 
-### 1. 防止死代码消除
+### 1. Prevent Dead Code Elimination
 ```java
 @Benchmark
 public void testMethod(Blackhole bh) {
     int result = expensiveCalculation();
-    bh.consume(result); // 防止 JIT 优化掉计算
+    bh.consume(result); // Prevent JIT from optimizing away the calculation
 }
 ```
 
-### 2. 合理设置预热和测量
+### 2. Proper Warmup and Measurement Settings
 ```java
 @Warmup(iterations = 5, time = 1, timeUnit = TimeUnit.SECONDS)
 @Measurement(iterations = 10, time = 1, timeUnit = TimeUnit.SECONDS)
 @Fork(value = 1, jvmArgsAppend = {"-Xms2g", "-Xmx2g"})
 ```
 
-### 3. 使用参数化测试
+### 3. Use Parameterized Tests
 ```java
 @Param({"10", "100", "1000"})
 public int size;
@@ -72,17 +72,17 @@ public int size;
 public boolean useCache;
 ```
 
-### 4. 避免常见陷阱
+### 4. Avoid Common Pitfalls
 
-**❌ 错误示例：**
+**❌ Bad Example:**
 ```java
 @Benchmark
 public int badBenchmark() {
-    return 42; // 会被编译器优化为常量
+    return 42; // Will be optimized to constant by compiler
 }
 ```
 
-**✅ 正确示例：**
+**✅ Good Example:**
 ```java
 @Benchmark
 public void goodBenchmark(Blackhole bh) {
@@ -91,93 +91,93 @@ public void goodBenchmark(Blackhole bh) {
 }
 ```
 
-### 5. 合理的 Fork 设置
+### 5. Proper Fork Settings
 ```java
-@Fork(value = 1)              // 单进程，快速测试
-@Fork(value = 3)              // 多进程，更准确的结果
-@Fork(jvmArgs = "-server")    // 指定 JVM 参数
+@Fork(value = 1)              // Single process, fast testing
+@Fork(value = 3)              // Multiple processes, more accurate results
+@Fork(jvmArgs = "-server")    // Specify JVM parameters
 ```
 
-### 6. 选择合适的时间单位
+### 6. Choose Appropriate Time Units
 ```java
-@OutputTimeUnit(TimeUnit.NANOSECONDS)   // 纳秒级操作
-@OutputTimeUnit(TimeUnit.MICROSECONDS)  // 微秒级操作
-@OutputTimeUnit(TimeUnit.MILLISECONDS)  // 毫秒级操作
+@OutputTimeUnit(TimeUnit.NANOSECONDS)   // Nanosecond-level operations
+@OutputTimeUnit(TimeUnit.MICROSECONDS)  // Microsecond-level operations
+@OutputTimeUnit(TimeUnit.MILLISECONDS)  // Millisecond-level operations
 ```
 
-## 运行基准测试
+## Running Benchmarks
 
-### 编译和打包
+### Compile and Package
 ```bash
 mvn clean package
 ```
 
-### 运行所有基准测试
+### Run All Benchmarks
 ```bash
 java -jar target/benchmarks.jar
 ```
 
-### 运行特定基准测试
+### Run Specific Benchmarks
 ```bash
-# 运行特定类的所有方法
+# Run all methods of a specific class
 java -jar target/benchmarks.jar RecordVsStringKeyBenchmark
 
-# 运行匹配模式的方法
+# Run methods matching a pattern
 java -jar target/benchmarks.jar ".*record.*"
 
-# 设置特定参数
+# Set specific parameters
 java -jar target/benchmarks.jar -p size=10000 -p hitRate=1.0
 ```
 
-### 常用运行参数
+### Common Runtime Parameters
 ```bash
-# 详细输出
+# Verbose output
 java -jar target/benchmarks.jar -v EXTRA
 
-# 输出结果到文件
+# Output results to file
 java -jar target/benchmarks.jar -rf json -rff results.json
 
-# 设置线程数
+# Set thread count
 java -jar target/benchmarks.jar -t 4
 
-# 快速测试（减少迭代次数）
+# Quick test (reduce iterations)
 java -jar target/benchmarks.jar -wi 1 -i 3 -f 1
 ```
 
-## 结果解读
+## Result Interpretation
 
-### 典型输出示例
+### Typical Output Example
 ```
 Benchmark                                    Mode  Cnt     Score     Error   Units
 RecordVsStringKeyBenchmark.lookup_record_key  thrpt   10  1234.567 ± 12.345  ops/ms
 RecordVsStringKeyBenchmark.lookup_string_key  thrpt   10  1100.123 ± 15.678  ops/ms
 ```
 
-- **Mode**: 测试模式 (thrpt = throughput)
-- **Cnt**: 测量次数
-- **Score**: 平均分数
-- **Error**: 误差范围 (95% 置信区间)
-- **Units**: 单位
+- **Mode**: Test mode (thrpt = throughput)
+- **Cnt**: Number of measurements
+- **Score**: Average score
+- **Error**: Error range (95% confidence interval)
+- **Units**: Units
 
-### 性能对比分析
-- 分数越高越好（吞吐量模式）
-- 关注误差范围，小误差说明结果稳定
-- 多次运行确保结果一致性
-- 考虑实际业务场景的参数设置
+### Performance Comparison Analysis
+- Higher scores are better (throughput mode)
+- Pay attention to error range; smaller errors indicate stable results
+- Run multiple times to ensure result consistency
+- Consider parameter settings for actual business scenarios
 
-## 注意事项
+## Important Notes
 
-1. **环境一致性**：在相同的硬件和 JVM 版本下测试
-2. **统计意义**：确保足够的迭代次数和 Fork 数量
-3. **业务相关性**：测试参数要贴近实际使用场景
-4. **基线对比**：建立性能基线，跟踪性能变化趋势
-5. **资源隔离**：避免其他程序干扰测试结果
+1. **Environment Consistency**: Test under the same hardware and JVM version
+2. **Statistical Significance**: Ensure sufficient iterations and fork count
+3. **Business Relevance**: Test parameters should be close to actual usage scenarios
+4. **Baseline Comparison**: Establish performance baselines and track performance trends
+5. **Resource Isolation**: Avoid interference from other programs during testing
 
-## JMH 使用场景和实例
+## JMH Use Cases and Examples
 
-### 1. 数据结构性能对比
+### 1. Data Structure Performance Comparison
 
-**场景**：选择最优的集合类型
+**Scenario**: Choosing the optimal collection type
 ```java
 @Benchmark
 public boolean arrayListContains(Blackhole bh) {
@@ -195,14 +195,14 @@ public boolean treeSetContains(Blackhole bh) {
 }
 ```
 
-**适用情况**：
-- 比较 ArrayList vs HashSet vs TreeSet 的查找性能
-- 不同大小数据集下的性能表现
-- 选择合适的数据结构优化应用性能
+**Use Cases**:
+- Compare ArrayList vs HashSet vs TreeSet lookup performance
+- Performance under different data set sizes
+- Choose appropriate data structures to optimize application performance
 
-### 2. 算法实现对比
+### 2. Algorithm Implementation Comparison
 
-**场景**：比较不同排序算法
+**Scenario**: Comparing different sorting algorithms
 ```java
 @Benchmark
 public int[] quickSort(Blackhole bh) {
@@ -226,9 +226,9 @@ public int[] parallelSort(Blackhole bh) {
 }
 ```
 
-### 3. 字符串操作优化
+### 3. String Operation Optimization
 
-**场景**：字符串拼接性能对比
+**Scenario**: String concatenation performance comparison
 ```java
 @Benchmark
 public String stringConcat() {
@@ -258,9 +258,9 @@ public String stringBuffer() {
 }
 ```
 
-### 4. 序列化框架对比
+### 4. Serialization Framework Comparison
 
-**场景**：选择最佳序列化方案
+**Scenario**: Choosing the best serialization solution
 ```java
 @Benchmark
 public byte[] jacksonSerialize(Blackhole bh) throws Exception {
@@ -281,9 +281,9 @@ public byte[] javaSerialize(Blackhole bh) throws Exception {
 }
 ```
 
-### 5. 缓存策略评估
+### 5. Cache Strategy Evaluation
 
-**场景**：不同缓存实现的性能
+**Scenario**: Performance of different cache implementations
 ```java
 @State(Scope.Benchmark)
 public class CacheBenchmark {
@@ -308,9 +308,9 @@ public class CacheBenchmark {
 }
 ```
 
-### 6. 并发性能测试
+### 6. Concurrent Performance Testing
 
-**场景**：线程安全集合的性能对比
+**Scenario**: Performance comparison of thread-safe collections
 ```java
 @Benchmark
 @Group("concurrent")
@@ -334,9 +334,9 @@ public String concurrentHashMapGet() {
 }
 ```
 
-### 7. JVM 参数调优
+### 7. JVM Parameter Tuning
 
-**场景**：测试不同 GC 策略的影响
+**Scenario**: Testing the impact of different GC strategies
 ```java
 @Fork(value = 1, jvmArgsAppend = {"-XX:+UseG1GC", "-Xms4g", "-Xmx4g"})
 public class G1GCBenchmark {
@@ -352,13 +352,13 @@ public class G1GCBenchmark {
 
 @Fork(value = 1, jvmArgsAppend = {"-XX:+UseZGC", "-Xms4g", "-Xmx4g"})
 public class ZGCBenchmark {
-    // 相同的基准测试方法
+    // Same benchmark methods
 }
 ```
 
-### 8. 数据库访问优化
+### 8. Database Access Optimization
 
-**场景**：不同数据访问方式的性能
+**Scenario**: Performance of different data access methods
 ```java
 @Benchmark
 public List<User> jdbcQuery() throws SQLException {
@@ -378,9 +378,9 @@ public List<User> mybatisQuery() {
 }
 ```
 
-### 9. 正则表达式性能
+### 9. Regular Expression Performance
 
-**场景**：编译 vs 预编译正则表达式
+**Scenario**: Compiled vs pre-compiled regular expressions
 ```java
 @State(Scope.Benchmark)
 public class RegexBenchmark {
@@ -399,9 +399,9 @@ public class RegexBenchmark {
 }
 ```
 
-### 10. 内存分配模式
+### 10. Memory Allocation Patterns
 
-**场景**：对象池 vs 直接创建
+**Scenario**: Object pool vs direct creation
 ```java
 @Benchmark
 public StringBuilder directCreation() {
@@ -414,7 +414,7 @@ public StringBuilder directCreation() {
 public StringBuilder objectPool() {
     StringBuilder sb = stringBuilderPool.borrowObject();
     try {
-        sb.setLength(0); // 重置
+        sb.setLength(0); // Reset
         sb.append("Hello World");
         return sb;
     } finally {
@@ -423,20 +423,20 @@ public StringBuilder objectPool() {
 }
 ```
 
-## 实际应用场景
+## Real-world Application Scenarios
 
-### 性能回归检测
+### Performance Regression Detection
 ```bash
-# 建立性能基线
+# Establish performance baseline
 java -jar target/benchmarks.jar -rf json -rff baseline.json
 
-# 代码变更后重新测试
+# Re-test after code changes
 java -jar target/benchmarks.jar -rf json -rff current.json
 
-# 对比结果，检测性能回归
+# Compare results to detect performance regression
 ```
 
-### A/B 测试不同实现
+### A/B Testing Different Implementations
 ```java
 @Param({"v1", "v2", "v3"})
 public String implementation;
@@ -452,196 +452,196 @@ public Result testImplementation() {
 }
 ```
 
-### 容量规划和性能预测
+### Capacity Planning and Performance Prediction
 ```java
 @Param({"1000", "10000", "100000", "1000000"})
 public int dataSize;
 
 @Benchmark
 public void processData() {
-    // 测试不同数据量下的性能表现
-    // 用于预测生产环境性能
+    // Test performance under different data volumes
+    // Used for predicting production environment performance
 }
 ```
 
-## 本项目示例：Record vs String 键性能对比
+## Project Example: Record vs String Key Performance Comparison
 
-### 项目概述
+### Project Overview
 
-本项目是一个完整的 JMH 基准测试示例，比较了 Java Record 和 String 作为 HashMap 键的性能差异。通过系统性的测试，帮助开发者在实际项目中做出更好的技术选择。
+This project is a complete JMH benchmark example that compares the performance differences between Java Record and String as HashMap keys. Through systematic testing, it helps developers make better technical choices in real projects.
 
-### 测试场景
+### Test Scenarios
 
-项目测试了以下维度的性能表现：
+The project tests performance across the following dimensions:
 
-**数据规模**：
-- 小型数据集：10,000 条记录
-- 中型数据集：100,000 条记录  
-- 大型数据集：1,000,000 条记录
+**Data Scale**:
+- Small dataset: 10,000 records
+- Medium dataset: 100,000 records  
+- Large dataset: 1,000,000 records
 
-**缓存命中率**：
-- 100% 命中：模拟热点数据访问
-- 50% 命中：模拟混合访问模式
-- 0% 命中：模拟冷数据或缓存失效场景
+**Cache Hit Rate**:
+- 100% hit: Simulates hot data access
+- 50% hit: Simulates mixed access patterns
+- 0% hit: Simulates cold data or cache miss scenarios
 
-**测试指标**：
-- 吞吐量测试：每毫秒操作数 (ops/ms)
-- 1,000,000 次查找操作的总体性能
+**Test Metrics**:
+- Throughput testing: Operations per millisecond (ops/ms)
+- Overall performance of 1,000,000 lookup operations
 
-### 运行环境要求
+### Runtime Environment Requirements
 
-**Java 版本**：
-- JDK 17 或更高版本（项目使用了 Record 特性）
-- 推荐使用 Oracle JDK 或 OpenJDK
+**Java Version**:
+- JDK 17 or higher (project uses Record features)
+- Oracle JDK or OpenJDK recommended
 
-**构建工具**：
+**Build Tool**:
 - Apache Maven 3.6+ 
-- 确保 Maven 已正确配置并能访问中央仓库
+- Ensure Maven is properly configured with access to central repository
 
-**系统要求**：
-- 内存：至少 4GB 可用内存（JVM 配置为 2GB 堆内存）
-- CPU：多核处理器推荐（测试会进行多次 Fork）
-- 操作系统：Windows、macOS、Linux 均可
+**System Requirements**:
+- Memory: At least 4GB available memory (JVM configured with 2GB heap)
+- CPU: Multi-core processor recommended (testing involves multiple forks)
+- Operating System: Windows, macOS, Linux all supported
 
-**环境检查**：
+**Environment Check**:
 ```bash
-# 检查 Java 版本
+# Check Java version
 java -version
 
-# 检查 Maven 版本  
+# Check Maven version  
 mvn -version
 
-# 检查可用内存
+# Check available memory
 free -h  # Linux/macOS
-# 或在 Windows 任务管理器中查看
+# Or check in Windows Task Manager
 ```
 
-### 快速开始
+### Quick Start
 
-#### 1. 克隆或下载项目
+#### 1. Clone or Download Project
 ```bash
 git clone <repository-url>
 cd record-vs-string-key
 ```
 
-#### 2. 编译项目
+#### 2. Compile Project
 ```bash
 mvn clean compile
 ```
 
-#### 3. 运行完整基准测试
+#### 3. Run Complete Benchmark
 ```bash
 mvn clean package
 java -jar target/benchmarks.jar
 ```
 
-#### 4. 快速测试（减少运行时间）
+#### 4. Quick Test (Reduce Runtime)
 ```bash
-# 快速验证（每个参数组合只运行 1 次迭代）
+# Quick verification (run only 1 iteration per parameter combination)
 java -jar target/benchmarks.jar -wi 1 -i 1 -f 1
 
-# 测试特定场景
+# Test specific scenario
 java -jar target/benchmarks.jar -p size=10000 -p hitRate=1.0
 ```
 
-### 自定义测试参数
+### Custom Test Parameters
 
-#### 修改测试规模
-编辑 `src/main/java/bench/RecordVsStringKeyBenchmark.java`：
+#### Modify Test Scale
+Edit `src/main/java/bench/RecordVsStringKeyBenchmark.java`:
 
 ```java
-// 修改数据集大小
-@Param({"1000", "10000", "50000"})  // 自定义大小
+// Modify dataset size
+@Param({"1000", "10000", "50000"})  // Custom sizes
 public int size;
 
-// 修改查找次数
-@Param({"100000", "500000"})        // 自定义查找次数  
+// Modify lookup count
+@Param({"100000", "500000"})        // Custom lookup count  
 public int lookups;
 
-// 修改命中率
-@Param({"0.8", "0.9", "1.0"})       // 自定义命中率
+// Modify hit rate
+@Param({"0.8", "0.9", "1.0"})       // Custom hit rate
 public double hitRate;
 ```
 
-#### 调整 JVM 参数
+#### Adjust JVM Parameters
 ```java
 @Fork(value = 1, jvmArgsAppend = {
-    "-Xms4g", "-Xmx4g",           // 增加堆内存
-    "-XX:+UseG1GC",               // 使用 G1 垃圾收集器
-    "-XX:+PrintGCDetails"         // 打印 GC 详情
+    "-Xms4g", "-Xmx4g",           // Increase heap memory
+    "-XX:+UseG1GC",               // Use G1 garbage collector
+    "-XX:+PrintGCDetails"         // Print GC details
 })
 ```
 
-### 结果输出和分析
+### Result Output and Analysis
 
-#### 保存结果到文件
+#### Save Results to File
 ```bash
-# 输出 JSON 格式结果
+# Output JSON format results
 java -jar target/benchmarks.jar -rf json -rff results.json
 
-# 输出 CSV 格式结果  
+# Output CSV format results  
 java -jar target/benchmarks.jar -rf csv -rff results.csv
 
-# 详细输出模式
+# Verbose output mode
 java -jar target/benchmarks.jar -v EXTRA
 ```
 
-#### 结果解读示例
+#### Result Interpretation Example
 ```
 Benchmark                                     (hitRate)  (size)   Mode  Cnt  Score    Error   Units
 RecordVsStringKeyBenchmark.lookup_record_key        1.0   10000  thrpt   10  0.210 ±  0.009  ops/ms
 RecordVsStringKeyBenchmark.lookup_string_key        1.0   10000  thrpt   10  0.047 ±  0.003  ops/ms
 ```
 
-**关键指标说明**：
-- **Score**: 平均吞吐量，数值越高越好
-- **Error**: 95% 置信区间，数值越小说明结果越稳定  
-- **Cnt**: 测量次数，默认 10 次
-- **Mode**: thrpt 表示吞吐量模式
+**Key Metrics Explanation**:
+- **Score**: Average throughput, higher values are better
+- **Error**: 95% confidence interval, smaller values indicate more stable results  
+- **Cnt**: Number of measurements, default 10 times
+- **Mode**: thrpt indicates throughput mode
 
-### 项目结构
+### Project Structure
 ```
 record-vs-string-key/
-├── pom.xml                           # Maven 配置文件
-├── README.md                         # 项目文档
+├── pom.xml                           # Maven configuration file
+├── README.md                         # Project documentation
 ├── src/
 │   └── main/
 │       └── java/
 │           └── bench/
-│               └── RecordVsStringKeyBenchmark.java  # 基准测试类
+│               └── RecordVsStringKeyBenchmark.java  # Benchmark test class
 └── target/
-    └── benchmarks.jar               # 可执行的基准测试 JAR
+    └── benchmarks.jar               # Executable benchmark JAR
 ```
 
-### 常见问题
+### Common Issues
 
-**Q: 运行时出现 OutOfMemoryError**
-A: 增加 JVM 堆内存：`-Xms4g -Xmx4g`
+**Q: OutOfMemoryError during execution**
+A: Increase JVM heap memory: `-Xms4g -Xmx4g`
 
-**Q: 测试运行时间太长**  
-A: 使用快速模式：`-wi 1 -i 3 -f 1`
+**Q: Test takes too long to run**  
+A: Use fast mode: `-wi 1 -i 3 -f 1`
 
-**Q: 想测试不同的 JVM 版本**
-A: 使用不同的 JAVA_HOME 运行测试
+**Q: Want to test different JVM versions**
+A: Use different JAVA_HOME to run tests
 
-**Q: 如何比较不同代码版本的性能**
-A: 建立基线文件，使用版本控制跟踪性能变化
+**Q: How to compare performance across code versions**
+A: Establish baseline files, use version control to track performance changes
 
-### 扩展实验
+### Extended Experiments
 
-基于本项目，你可以进一步探索：
+Based on this project, you can further explore:
 
-1. **添加其他键类型**：测试 Integer、Long、自定义类等
-2. **不同 Map 实现**：ConcurrentHashMap、LinkedHashMap 等  
-3. **内存使用分析**：使用 `-prof gc` 分析垃圾回收
-4. **CPU 热点分析**：使用 `-prof perf` 或 `-prof async` 
+1. **Add other key types**: Test Integer, Long, custom classes, etc.
+2. **Different Map implementations**: ConcurrentHashMap, LinkedHashMap, etc.  
+3. **Memory usage analysis**: Use `-prof gc` to analyze garbage collection
+4. **CPU hotspot analysis**: Use `-prof perf` or `-prof async` 
 
-### 实际应用价值
+### Real-world Application Value
 
-这种对比测试在以下场景特别有用：
-- **缓存系统设计**：选择最优的键类型
-- **高频查找优化**：API 响应时间优化
-- **内存敏感应用**：在性能和内存使用间找平衡
-- **代码重构决策**：量化不同实现方案的性能差异
+This type of comparison testing is particularly useful in the following scenarios:
+- **Cache system design**: Choose optimal key types
+- **High-frequency lookup optimization**: API response time optimization
+- **Memory-sensitive applications**: Balance between performance and memory usage
+- **Code refactoring decisions**: Quantify performance differences between implementation approaches
 
-通过系统性的基准测试，可以避免基于直觉的性能假设，做出数据驱动的技术决策。
+Through systematic benchmarking, you can avoid performance assumptions based on intuition and make data-driven technical decisions.

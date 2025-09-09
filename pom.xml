@@ -29,7 +29,7 @@
 
   <build>
     <plugins>
-      <!-- 打包成可运行基准的 fat-jar -->
+      <!-- Package as executable benchmark fat-jar -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
